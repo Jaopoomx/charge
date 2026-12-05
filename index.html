@@ -393,6 +393,13 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 :root[data-skin="min"] .ring{--track:#e6eaf0}
 :root[data-skin="pop"] .ring{--track:#f2f2f2}
 :root[data-skin="pop"] .ring b small{color:#333}
+
+/* staff phones + per-phone cable info */
+.t.st{border-color:#3a86ff;box-shadow:0 0 0 1px #3a86ff}
+:root[data-skin="pop"] .t.st{border-color:#000;box-shadow:3px 3px 0 #3a86ff}
+.sheet.cm #sh-k{display:none}
+#sh-k .bx{gap:8px}
+#sh-k .cbh{margin-top:2px}
 </style>
 
 
@@ -410,7 +417,7 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 <div id="alert"></div>
 <div class="sum" id="sum"></div>
 <input type="search" id="q" placeholder="🔍 พิมพ์เลขเครื่อง 3 หลัก เปิดทันที" inputmode="numeric">
-<details class="legend"><summary>ความหมายสัญลักษณ์</summary>⇄ ยืมสายคนอื่น · ↗ สายถูกยืมไป · 🚫 สายเสีย · ❌ ไม่มีสาย · 📝 มีหมายเหตุ · ตัวเลขมุมขวา (เช่น 1:05) = ชาร์จมาแล้วกี่ชม.:นาที · กรอบม่วง = ต้องหาสาย · ⛔ งด = โดนงดใช้ ไม่นับในยอด</details>
+<details class="legend"><summary>ความหมายสัญลักษณ์</summary>⇄ ยืมสายคนอื่น · ↗ สายถูกยืมไป · 🚫 สายเสีย · ❌ ไม่มีสาย · 📝 มีหมายเหตุ · ตัวเลขมุมขวา (เช่น 1:05) = ชาร์จมาแล้วกี่ชม.:นาที · กรอบม่วง = ต้องหาสาย · ⛔ งด = โดนงดใช้ ไม่นับในยอด · ⭐ = เจ้าหน้าที่ (แยกยอด)</details>
 <div id="grid"></div>
 <div class="card" id="borrow"></div>
 <pre id="out" class="card" style="display:none;white-space:pre-wrap;font-size:14px;line-height:1.6"></pre>
@@ -443,6 +450,7 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="sh-t"></h2><button class="x" id="sh-x">✕</button></div>
 <div class="row" id="sh-s"></div>
 <div class="mut" id="sh-h"></div>
+<div id="sh-k"></div>
 <div id="sh-b"></div>
 <label>หมายเหตุ (เช่น ช่องชาร์จหลวม)</label>
 <input type="text" id="sh-n">
@@ -1846,7 +1854,7 @@ function render(){
   const nb=IDS.filter(x=>{const d=g(x);return d.c&&d.s!==2}).length;
   $('bbtn').textContent='ยืมสาย / คืนสาย'+((need.length||nb)?' ('+(need.length?'ขาดสาย '+need.length:'')+(need.length&&nb?' · ':'')+(nb?'ยืมอยู่ '+nb:'')+')':'');
   const cnt=[0,0,0,0];
-  let tot=0;for(const i of IDS)if(inSq(i)&&!g(i).off){cnt[g(i).s]++;tot++}
+  let tot=0;for(const i of IDS)if(inSq(i)&&!g(i).off&&!g(i).staff){cnt[g(i).s]++;tot++}
   setH($('tabs'),[['📊 สรุป',4],['ทั้งหมด',0],['หมวด 1',1],['หมวด 2',2],['หมวด 3',3]].map(([t,k])=>`<button data-q="${k}" class="${sq===k?'on':''}">${t}</button>`).join(''));
   document.body.classList.toggle('ov-on',sq===4);if(sq===4)renderOv();
   document.body.classList.toggle('bg-on',sq===5);if(sq===5)renderBags();if($('bs').classList.contains('show'))renderBag();
@@ -1859,12 +1867,15 @@ function render(){
     const wt=pr.filter(i=>!g(i).c).length;
     h+=`<div class="sec" style="--qc:var(--bad)">⚠️ ช่องที่มีปัญหา<span>รอยืมสาย ${wt} · ลองสายแล้วไม่ติด ${pr.length-wt}</span></div><div class="grid">${pr.map((i,ix)=>{const d=g(i);const lb=d.c?'ช่องเสีย?':(d.none?'ไม่มีสาย':d.bad?'สายเสีย':'ไม่ติด');return `<button class="t s${d.s===3?3:0}${d.s!==3&&(d.bad||d.none)?' cb':''} need${chg(i)}" style="--i:${ix}" ${d.c?`data-n="${i}"`:`data-p="${i}"`}>${i}<span class="cab" style="left:0;right:0;text-align:center">${lb}</span></button>`}).join('')}</div>`;
   }
+  {const st=IDS.filter(i=>g(i).staff&&inSq(i));if(st.length){let ok=0,c='';st.forEach((i,ix)=>{const d=g(i);if(d.s===2)ok++;if(filter>=0&&d.s!==filter)return;if(q&&!String(i).startsWith(q))return;
+    c+=`<button class="t s${d.s} st${chg(i)}" style="--i:${ix}" data-n="${i}">${i}<small>⭐</small>${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`});
+    h+=`<div class="sec" style="--qc:#3a86ff">⭐ เจ้าหน้าที่<span>${st.length} คน · ชาร์จเต็ม ${ok}/${st.length}</span></div><div class="grid">${c||'<div class="mut">ไม่พบรายการ</div>'}</div>`}}
   for(const k of [1,2,3]){
     if(sq&&sq!==k)continue;
-    let cells='',ok=0,all=0,ix=0,offN=0;
+    let cells='',ok=0,all=0,ix=0,offN=0,stN=0;
     for(const i of IDS){
       if(Math.floor(i/100)!==k)continue;
-      const d=g(i);if(d.off)offN++;else{all++;if(d.s===2)ok++}
+      const d=g(i);if(d.staff){stN++;continue}if(d.off)offN++;else{all++;if(d.s===2)ok++}
       if(filter>=0&&(d.s!==filter||d.off))continue;
       if(q&&!String(i).startsWith(q))continue;
       if(d.off){cells+=`<button class="t off${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}<span class="cab" style="left:0;right:0;text-align:center">⛔ งด</span></button>`;continue}
@@ -1873,7 +1884,7 @@ function render(){
       const cbc=(d.bad||d.none)&&d.s===0?' cb':'';
       cells+=`<button class="t s${d.s}${cbc}${nd}${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}${d.n?'<small>📝</small>':''}${o?`<span class="out">${o}</span>`:''}${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`;
     }
-    h+=`<div class="sec" style="--qc:var(--q${k})">หมวด ${k}<span>${all} นาย · ชาร์จเต็ม ${ok}/${all}${offN?' · งด '+offN:''}</span></div><div class="grid">${cells||'<div class="mut">ไม่พบรายการ</div>'}</div>`;
+    h+=`<div class="sec" style="--qc:var(--q${k})">หมวด ${k}<span>${all} นาย · ชาร์จเต็ม ${ok}/${all}${offN?' · งด '+offN:''}${stN?' · จนท. '+stN:''}</span></div><div class="grid">${cells||'<div class="mut">ไม่พบรายการ</div>'}</div>`;
   }
   setH($('grid'),h);
   const rows=[];
@@ -1900,7 +1911,7 @@ function openSheet(n,cable){
   $('sh-t').textContent=(cm?'ยืมสายให้เครื่อง ':'เครื่อง ')+n+' · หมวด '+Math.floor(n/100);
   $('sh-n').value=d.n||'';
   sel=d.s;pc=d.c&&d.s!==2?+d.c:'';pbad=!!d.bad;pnone=!!d.none;
-  if(cm&&sel===2)sel=0;drawS();drawB();$('sheet').classList.add('show');$('bd').classList.add('show');
+  if(cm&&sel===2)sel=0;drawS();drawB();drawX();$('sheet').classList.add('show');$('bd').classList.add('show');
 }
 function drawS(){
   setH($('sh-s'),ST.map((s,i)=>`<button data-s="${i}" class="b${i}${sel===i?' sel':''}">${s[1]} ${s[0]}</button>`).join(''));
@@ -1934,8 +1945,8 @@ function commit(keep,quiet){
 }
 
 $('exp').onclick=()=>{
-  const t=[1,2,3].map(q=>{const L=[[],[],[],[]],OF=[];for(const i of IDS)if(Math.floor(i/100)===q){if(g(i).off)OF.push(i);else L[g(i).s].push(i)}
-    return 'หมวด '+q+'\n'+ST.map((x,k)=>x[0]+' ('+L[k].length+'): '+(L[k].join(', ')||'-')).join('\n')+(OF.length?'\nงดใช้ ('+OF.length+'): '+OF.join(', '):'')}).join('\n\n');
+  const t=[1,2,3].map(q=>{const L=[[],[],[],[]],OF=[],SF=[];for(const i of IDS)if(Math.floor(i/100)===q){if(g(i).off)OF.push(i);else if(g(i).staff)SF.push(i);else L[g(i).s].push(i)}
+    return 'หมวด '+q+'\n'+ST.map((x,k)=>x[0]+' ('+L[k].length+'): '+(L[k].join(', ')||'-')).join('\n')+(SF.length?'\nเจ้าหน้าที่ ('+SF.length+'): '+SF.join(', '):'')+(OF.length?'\nงดใช้ ('+OF.length+'): '+OF.join(', '):'')}).join('\n\n');
   try{navigator.clipboard.writeText(t)}catch(e){}
   const o=$('out');o.textContent=t;o.style.display='block';
 };
@@ -1956,14 +1967,14 @@ const t36=v=>v?Math.round(v/1000).toString(36):'';const f36=v=>v?parseInt(v,36)*
 async function zip(u8,inflate){const cs=inflate?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw');const r=new Response(new Blob([u8]).stream().pipeThrough(cs));return new Uint8Array(await r.arrayBuffer())}
 function compact(){
   const rows=[];
-  for(const i of IDS){const d=data[i];if(!d||!(d.s||d.c||d.n||d.bad||d.none||d.off||d.ts||d.cb||d.pt))continue;
-    const r=[i-100,d.s||0,d.c?+d.c:0,t36(d.ts),t36(d.te),t36(d.t),t36(d.u),(d.bad?1:0)|(d.none?2:0)|(d.off?4:0),d.n||''];
+  for(const i of IDS){const d=data[i];if(!d||!(d.s||d.c||d.n||d.bad||d.none||d.off||d.staff||d.ts||d.cb||d.pt))continue;
+    const r=[i-100,d.s||0,d.c?+d.c:0,t36(d.ts),t36(d.te),t36(d.t),t36(d.u),(d.bad?1:0)|(d.none?2:0)|(d.off?4:0)|(d.staff?8:0),d.n||''];
     if(d.cb||d.pt||d.ck)r.push({cb:d.cb,pt:d.pt,ck:d.ck});
     while(r.length&&(r[r.length-1]===''||r[r.length-1]===0))r.pop();rows.push(r)}
   return JSON.stringify(rows);
 }
 function expand(rows){const o={};for(const r of rows){const i=r[0]+100,f=r[7]||0,x=r[9]||{};
-  o[i]={s:r[1]||0,c:r[2]?String(r[2]):'',ts:f36(r[3]),te:f36(r[4]),t:f36(r[5]),u:f36(r[6]),bad:!!(f&1),none:!!(f&2),off:!!(f&4),n:r[8]||'',...(x.cb?{cb:x.cb}:{}),...(x.pt?{pt:x.pt}:{}),...(x.ck?{ck:x.ck}:{})}}return o}
+  o[i]={s:r[1]||0,c:r[2]?String(r[2]):'',ts:f36(r[3]),te:f36(r[4]),t:f36(r[5]),u:f36(r[6]),bad:!!(f&1),none:!!(f&2),off:!!(f&4),staff:!!(f&8),n:r[8]||'',...(x.cb?{cb:x.cb}:{}),...(x.pt?{pt:x.pt}:{}),...(x.ck?{ck:x.ck}:{})}}return o}
 async function packAsync(){
   const raw=new TextEncoder().encode(compact());
   if(window.CompressionStream){try{return 'CHG2:'+b64u(await zip(raw))}catch(e){}}
@@ -2098,8 +2109,8 @@ $('toast-u').onclick=()=>{undo()};
 function renderOv(){
   const stat=i=>{const d=g(i);if(d.s===2)return 2;if(d.s===1)return 1;if(d.s===3||((d.bad||d.none)&&!d.c))return 3;return 0};
   const T=[0,0,0,0],Q={1:[0,0,0,0],2:[0,0,0,0],3:[0,0,0,0]};
-  let OFF=0;for(const i of IDS){if(g(i).off){OFF++;continue}const s=stat(i);T[s]++;Q[Math.floor(i/100)][s]++}
-  const all=IDS.length-OFF,done=T[2],left=all-done,pct=all?Math.round(done/all*100):0;
+  let OFF=0;const STF=[];for(const i of IDS){if(g(i).off){OFF++;continue}if(g(i).staff){STF.push(i);continue}const s=stat(i);T[s]++;Q[Math.floor(i/100)][s]++}
+  const all=IDS.length-OFF-STF.length,done=T[2],left=all-done,pct=all?Math.round(done/all*100):0;
   const a=done/all*100,b=a+T[1]/all*100,c=b+T[3]/all*100;
   const ring=`conic-gradient(var(--ok) 0 ${a}%,var(--c) ${a}% ${b}%,var(--bad) ${b}% ${c}%,var(--track) ${c}% 100%)`;
   let h=`<div class="ov-hero"><div class="ring" style="background:${ring}"><b>${pct}%<small>เต็มแล้ว</small></b></div><div><div class="ov-big">${done}<small> / ${all}</small></div><div class="ov-lbl">🟢 เต็มแล้ว พร้อมใช้</div><div class="ov-left">เหลืออีก <b>${left}</b> เครื่อง</div></div></div>`;
@@ -2108,6 +2119,9 @@ function renderOv(){
     const q=Q[k],n=q[0]+q[1]+q[2]+q[3],w=x=>(x/n*100).toFixed(1)+'%';
     h+=`<button class="ov-sq" data-gq="${k}"><div class="h"><b>หมวด ${k}</b><em>${q[2]}/${n}</em></div><div class="sbar"><i style="width:${w(q[2])};background:var(--ok)"></i><i style="width:${w(q[1])};background:var(--c)"></i><i style="width:${w(q[3])};background:var(--bad)"></i></div><div class="f"><span>🟢 เต็ม ${q[2]}</span><span>🟡 ชาร์จ ${q[1]}</span><span>⚪ ยังไม่ชาร์จ ${q[0]}</span>${q[3]?`<span>🔴 ปัญหา ${q[3]}</span>`:''}<span style="margin-left:auto;font-weight:700">เหลือ ${n-q[2]}</span></div></button>`;
   }
+  if(STF.length){const ok=STF.filter(i=>g(i).s===2).length;h+=`<div class="card" style="margin-top:0"><b>⭐ เจ้าหน้าที่ ${STF.length} คน · เต็ม ${ok}/${STF.length}</b><div class="chips" style="margin-top:8px">${STF.map(i=>`<span class="chip">${i} ${ST[g(i).s][1]}</span>`).join('')}</div></div>`}
+  {const R=IDS.filter(isReg),tc={C:0,L:0,M:0};let z=0;R.forEach(i=>{const c=cbOf(i);if(!c.length)z++;c.forEach(x=>{if(tc[x.t]!=null)tc[x.t]++})});
+  h+=`<div class="card" style="margin-top:0"><b>🔌 บันทึกสายแล้ว ${R.length}/${IDS.length} คน</b><div class="mut" style="margin-top:6px">Type-C ${tc.C} · Lightning ${tc.L} · Micro ${tc.M} · ไม่มีสาย ${z} คน</div></div>`}
   if(OFF)h+=`<div class="card" style="margin-top:0"><b>⛔ งดใช้ ${OFF} คน</b><div class="chips" style="margin-top:8px">${IDS.filter(i=>g(i).off).map(i=>`<button class="chip" data-unoff="${i}">${i}</button>`).join('')}</div><div class="mut" style="margin-top:6px">ไม่นับในยอด · แตะเลขเพื่อยกเลิกงด</div></div>`;
   h+='<div class="ov-hint">แตะหมวดเพื่อดูรายเครื่อง</div>';
   setH($('ov'),h);
@@ -2241,7 +2255,7 @@ $('qr-x').onclick=()=>closeSheet();
 dragClose($('qrs'));
 if('serviceWorker' in navigator&&/^https?:/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
-function toggleOff(n){const d=g(n),on=!d.off;put(n,on?{...d,off:true,s:0,c:'',t:0,ts:0,te:0}:{...d,off:false});buzz();toast(on?'⛔ เครื่อง '+n+' งดใช้ · ไม่นับในยอด':'✅ เครื่อง '+n+' ยกเลิกงดแล้ว',true)}
+function toggleOff(n){const d=g(n),on=!d.off;put(n,on?{...d,off:true,staff:false,s:0,c:'',t:0,ts:0,te:0}:{...d,off:false});buzz();toast(on?'⛔ เครื่อง '+n+' งดใช้ · ไม่นับในยอด':'✅ เครื่อง '+n+' ยกเลิกงดแล้ว',true)}
 
 /* ===== online sync with friends: Firebase Realtime Database over REST, no login ===== */
 const DBK='chargeDb',PK='chargePending';
@@ -2327,6 +2341,26 @@ $('olc').onclick=e=>{
 addEventListener('online',()=>{flush();if(DB&&(!es||es.readyState===2))connect()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DB){if(!es||es.readyState===2)connect();flush()}});
 connect();
+
+/* ---- per-phone: type (regular / staff / suspended) + how many cables and which kind ---- */
+function drawX(){
+  const n=cur;if(!n)return;const d=g(n),role=d.off?'off':d.staff?'staff':'',cb=cbOf(n),reg=isReg(n);
+  let h=`<div class="bx"><b>ประเภท</b><div class="seg">${[['','ปกติ','ok'],['staff','⭐ เจ้าหน้าที่','w'],['off','⛔ งด','m']].map(([k,t,c])=>`<button class="${role===k?'on '+c:''}" data-role="${k}">${t}</button>`).join('')}</div></div>`;
+  h+=`<div class="bx"><b>🔌 สายชาร์จของ ${n}</b><div class="mut">${reg?(cb.length?'มี '+cb.length+' เส้น · แตะชนิดของแต่ละเส้น':'ไม่มีสาย'):'ยังไม่ได้บันทึก · แตะจำนวนสายที่มี'}</div>
+  <div class="cnt sm">${[0,1,2,3].map(c=>`<button data-cn="${c}" class="${reg&&cb.length===c?'on':''}">${c}</button>`).join('')}</div>`;
+  cb.forEach((c,k)=>{h+=`<div class="cbh"><span class="cid" style="font-size:15px;min-width:52px">เส้น ${k+1}</span><div class="seg" style="flex:1">${['C','L','M'].map(t=>`<button class="${c.t===t?'on ok':''}" data-ct="${k}:${t}">${t==='M'?'Micro':CT[t]}</button>`).join('')}</div></div>`});
+  h+=`</div>`;
+  setH($('sh-k'),h);
+}
+$('sh-k').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;const n=cur,d=g(n),D=b.dataset;
+  if(D.role!=null){const r=D.role;
+    if(r==='off'){if(!d.off)toggleOff(n)}
+    else{put(n,{...d,off:false,staff:r==='staff'});toast(r==='staff'?'⭐ เครื่อง '+n+' เป็นเจ้าหน้าที่':'เครื่อง '+n+' เป็นปกติ',true)}
+    drawX();drawS();return}
+  if(D.cn!=null){const c=+D.cn,old=cbOf(n);const cb=Array.from({length:c},(_,k)=>old[k]?{...old[k]}:{t:portOf(n)||'C'});setCb(n,cb);toast('เครื่อง '+n+': สาย '+(c?c+' เส้น':'ไม่มี'),true);drawX();drawB();return}
+  if(D.ct){const [k,t]=D.ct.split(':');const cb=cbOf(n).map(c=>({...c}));if(!cb[+k])return;cb[+k].t=t;setCb(n,cb);drawX()}
+};
 
 render();
 setInterval(()=>{if(!$('sheet').classList.contains('show'))render()},60000);
