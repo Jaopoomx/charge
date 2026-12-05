@@ -425,8 +425,10 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 <div class="card" id="sp" style="display:none">
 <div class="mut" id="sp-h"></div>
 <textarea id="sp-t" rows="5" style="width:100%;margin-top:8px;padding:10px;border:2px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font-size:13px"></textarea>
+<button class="prim" id="sp-cp" style="display:none">📋 คัดลอกรหัส</button>
 <button class="prim" id="sp-ok" style="display:none">ผสานข้อมูล</button>
 </div>
+<div class="card" id="olc" style="margin-top:18px"></div>
 <details class="setx"><summary>⚙️ เปลี่ยนหน้าตาแอป</summary>
 <div class="skins" id="skins"><button class="sk" data-k="lux"><i></i>กรมท่า-ทอง</button>
 <button class="sk" data-k="min"><i></i>ขาวมินิมอล</button>
@@ -434,6 +436,7 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 </div>
 </details>
 <button class="act qrbtn" id="qrb">📲 แชร์แอปให้เพื่อนด้วย QR</button>
+<div class="ov-hint" style="margin-top:14px">เวอร์ชัน 5 ธ.ค. (ออนไลน์) · มีปุ่ม ⛔ งด</div>
 </div>
 <div class="bdp" id="bd"></div>
 <div class="sheet" id="sheet">
@@ -1946,31 +1949,52 @@ $('rst').onclick=()=>{
   delete b.dataset.arm;b.textContent='เริ่มรอบใหม่';b.style.background='';b.style.color='';
   for(const i of IDS){const d=g(i);if(d.s||d.c)put(i,{...d,s:0,c:'',t:0,ts:0,te:0})}
 };
-function pack(){
-  const o={};for(const i of IDS){const d=data[i];if(d&&(d.s||d.c||d.n||d.bad||d.none||d.ts||d.cb||d.pt))o[i]=d}
-  return 'CHG1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+/* ---- share data between phones: short code (compact + compressed) ---- */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+const t36=v=>v?Math.round(v/1000).toString(36):'';const f36=v=>v?parseInt(v,36)*1000:0;
+async function zip(u8,inflate){const cs=inflate?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw');const r=new Response(new Blob([u8]).stream().pipeThrough(cs));return new Uint8Array(await r.arrayBuffer())}
+function compact(){
+  const rows=[];
+  for(const i of IDS){const d=data[i];if(!d||!(d.s||d.c||d.n||d.bad||d.none||d.off||d.ts||d.cb||d.pt))continue;
+    const r=[i-100,d.s||0,d.c?+d.c:0,t36(d.ts),t36(d.te),t36(d.t),t36(d.u),(d.bad?1:0)|(d.none?2:0)|(d.off?4:0),d.n||''];
+    if(d.cb||d.pt||d.ck)r.push({cb:d.cb,pt:d.pt,ck:d.ck});
+    while(r.length&&(r[r.length-1]===''||r[r.length-1]===0))r.pop();rows.push(r)}
+  return JSON.stringify(rows);
 }
-$('snd').onclick=()=>{
-  const t=pack();$('sp').style.display='block';$('sp-ok').style.display='none';
-  $('sp-h').textContent='คัดลอกรหัสนี้ แล้วส่งไปเครื่องอื่น (เช่น ทางไลน์) ให้กด "รับข้อมูล" แล้ววาง';
-  const a=$('sp-t');a.value=t;a.select();try{navigator.clipboard.writeText(t)}catch(e){}
+function expand(rows){const o={};for(const r of rows){const i=r[0]+100,f=r[7]||0,x=r[9]||{};
+  o[i]={s:r[1]||0,c:r[2]?String(r[2]):'',ts:f36(r[3]),te:f36(r[4]),t:f36(r[5]),u:f36(r[6]),bad:!!(f&1),none:!!(f&2),off:!!(f&4),n:r[8]||'',...(x.cb?{cb:x.cb}:{}),...(x.pt?{pt:x.pt}:{}),...(x.ck?{ck:x.ck}:{})}}return o}
+async function packAsync(){
+  const raw=new TextEncoder().encode(compact());
+  if(window.CompressionStream){try{return 'CHG2:'+b64u(await zip(raw))}catch(e){}}
+  return 'CHG3:'+b64u(raw);
+}
+async function unpack(v){
+  v=v.replace(/\s+/g,'');
+  if(v.startsWith('CHG1:'))return JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));
+  if(v.startsWith('CHG2:'))return expand(JSON.parse(new TextDecoder().decode(await zip(ub64(v.slice(5)),true))));
+  if(v.startsWith('CHG3:'))return expand(JSON.parse(new TextDecoder().decode(ub64(v.slice(5)))));
+  throw 0;
+}
+function copyCode(){const a=$('sp-t');a.select();a.setSelectionRange(0,a.value.length);
+  Promise.resolve().then(()=>navigator.clipboard.writeText(a.value)).then(()=>toast('คัดลอกรหัสแล้ว ✔ ไปวางในไลน์ได้เลย',false)).catch(()=>{try{document.execCommand('copy');toast('คัดลอกรหัสแล้ว ✔',false)}catch(e){toast('กดค้างที่รหัส แล้วเลือก คัดลอก',false)}})}
+$('snd').onclick=async()=>{
+  $('sp').style.display='block';$('sp-ok').style.display='none';$('sp-cp').style.display='block';
+  const t=await packAsync();const a=$('sp-t');a.value=t;
+  $('sp-h').textContent='รหัสยาว '+t.length+' ตัวอักษร · กด "คัดลอกรหัส" แล้วส่งทางไลน์ เครื่องอื่นกด "รับข้อมูล" แล้ววาง';
 };
+$('sp-cp').onclick=copyCode;
 $('rcv').onclick=()=>{
-  $('sp').style.display='block';$('sp-ok').style.display='block';
+  $('sp').style.display='block';$('sp-ok').style.display='block';$('sp-cp').style.display='none';
   $('sp-h').textContent='วางรหัสที่ได้รับ แล้วกด "ผสานข้อมูล" (เครื่องไหนแก้ล่าสุดจะถูกเลือก)';
   $('sp-t').value='';$('sp-t').focus();
 };
-$('sp-ok').onclick=()=>{
+$('sp-ok').onclick=async()=>{
   try{
-    let v=$('sp-t').value.trim();if(v.indexOf('CHG1:')!==0)throw 0;
-    const inc=JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));
-    let n=0;
-    for(const k of Object.keys(inc)){
-      if(!IDS.includes(+k))continue;
-      const l=data[k];if(!l||(inc[k].u||0)>(l.u||0)){data[k]=inc[k];n++}
-    }
+    const inc=await unpack($('sp-t').value.trim());let n=0;
+    for(const k of Object.keys(inc)){if(!IDS.includes(+k))continue;const l=data[k];if(!l||(inc[k].u||0)>(l.u||0)){data[k]=inc[k];n++;markDirty(+k)}}
     save();render();$('sp-h').textContent='✅ ผสานแล้ว อัปเดต '+n+' เครื่อง';$('sp-t').value='';
-  }catch(e){$('sp-h').textContent='⚠️ รหัสไม่ถูกต้อง ลองคัดลอกใหม่ให้ครบ'}
+  }catch(e){$('sp-h').textContent='⚠️ รหัสไม่ครบหรือไม่ถูกต้อง ลองคัดลอกใหม่ทั้งหมด'}
 };
 
 let bpN=0;
@@ -2208,7 +2232,7 @@ function drawQR(text){
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*sc,(r+m)*sc,sc,sc);
 }
 $('qrb').onclick=()=>{
-  const u=location.href.split('#')[0].split('?')[0];
+  const u=location.href.split('#')[0].split('?')[0]+(DB?'?db='+encodeURIComponent(DB):'');
   if(!/^https?:/.test(u)){$('qrc').hidden=true;$('qrurl').textContent='';$('qrtip').textContent='ต้องเปิดแอปจากลิงก์เว็บก่อน ปุ่มนี้ถึงจะสร้าง QR ได้'}
   else{$('qrc').hidden=false;drawQR(u);$('qrurl').textContent=u;$('qrtip').textContent='เพื่อนสแกน → เปิดในเบราว์เซอร์ → เพิ่มลงหน้าจอโฮม แล้วใช้ออฟไลน์ได้เลย'}
   $('qrs').classList.add('show');$('bd').classList.add('show');
@@ -2218,6 +2242,91 @@ dragClose($('qrs'));
 if('serviceWorker' in navigator&&/^https?:/.test(location.href)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
 function toggleOff(n){const d=g(n),on=!d.off;put(n,on?{...d,off:true,s:0,c:'',t:0,ts:0,te:0}:{...d,off:false});buzz();toast(on?'⛔ เครื่อง '+n+' งดใช้ · ไม่นับในยอด':'✅ เครื่อง '+n+' ยกเลิกงดแล้ว',true)}
+
+/* ===== online sync with friends: Firebase Realtime Database over REST, no login ===== */
+const DBK='chargeDb',PK='chargePending';
+let DB='',es=null,dirty=new Set(),flushT=0,online=false,firstSnap=true,olOffArm=false;
+const okDb=u=>/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u);
+function cleanDb(v){v=(v||'').trim();const m=v.match(/[?&]db=([^&#\s]+)/);if(m)v=decodeURIComponent(m[1]);v=v.replace(/\/+$/,'').replace(/\/\.json$/,'');const mm=v.match(/^https:\/\/[^\/\s]+/i);return mm?mm[0]:''}
+try{const q=new URLSearchParams(location.search).get('db');if(q&&okDb(cleanDb(q))){localStorage.setItem(DBK,cleanDb(q));history.replaceState(null,'',location.pathname)}}catch(e){}
+try{DB=cleanDb(localStorage.getItem(DBK)||'');if(!okDb(DB))DB=''}catch(e){}
+try{JSON.parse(localStorage.getItem(PK)||'[]').forEach(x=>dirty.add(+x))}catch(e){}
+function savePend(){try{localStorage.setItem(PK,JSON.stringify([...dirty]))}catch(e){}}
+function syncPill(msg){
+  if(msg){pill(true,msg);return}
+  if(!DB){pill(false,'📴 ใช้คนเดียว · ข้อมูลอยู่ในเครื่องนี้');return}
+  pill(true,online?(dirty.size?'🟡 กำลังส่งให้เพื่อน '+dirty.size+' รายการ':'🟢 ออนไลน์ · ซิงค์กับเพื่อนอยู่'):'🟠 ไม่มีเน็ต · จะส่งให้เพื่อนเมื่อมีเน็ต'+(dirty.size?' ('+dirty.size+')':''));
+}
+function markDirty(n){if(!DB)return;dirty.add(+n);savePend();clearTimeout(flushT);flushT=setTimeout(flush,250);syncPill()}
+async function flush(){
+  if(!DB||!dirty.size)return;
+  const ids=[...dirty],body={};ids.forEach(i=>{body['p'+i]=data[i]||null});
+  try{
+    const r=await fetch(DB+'/phones.json',{method:'PATCH',body:JSON.stringify(body)});
+    if(r.status===401||r.status===403){online=true;syncPill('⚠️ ฐานข้อมูลไม่ให้บันทึก · ต้องตั้ง Rules');return}
+    if(!r.ok)throw 0;
+    ids.forEach(i=>{if(data[i]===body['p'+i])dirty.delete(i)});savePend();online=true;
+  }catch(e){online=false;clearTimeout(flushT);flushT=setTimeout(flush,15000)}
+  syncPill();
+}
+function applyRemote(k,obj){
+  const n=+String(k).replace(/^p/,'');if(!IDS.includes(n)||!obj||typeof obj!=='object'||dirty.has(n))return false;
+  const l=data[n];
+  if(!l||(obj.u||0)>=(l.u||0)){if(JSON.stringify(l)!==JSON.stringify(obj)){data[n]=obj;return true}}
+  return false;
+}
+function applyMap(m){let ch=false;if(m&&typeof m==='object')for(const k in m)ch=applyRemote(k,m[k])||ch;if(ch){save();render()}}
+async function reloadOne(k){try{const r=await fetch(DB+'/phones/'+k+'.json');if(applyRemote(k,await r.json())){save();render()}}catch(e){}}
+function onPut(path,d){
+  const parts=path.split('/').filter(Boolean);
+  if(!parts.length){
+    if(firstSnap){firstSnap=false;const R=d||{};for(const i of IDS){const l=data[i],r=R['p'+i];if(l&&l.u&&(!r||(r.u||0)<l.u))dirty.add(i)}savePend()}
+    applyMap(d);flush();
+  }else if(parts.length===1){if(applyRemote(parts[0],d)){save();render()}}
+  else reloadOne(parts[0]);
+}
+function connect(){
+  if(es){es.close();es=null}firstSnap=true;
+  if(!DB){syncPill();renderOl();return}
+  try{
+    es=new EventSource(DB+'/phones.json');
+    es.addEventListener('put',e=>{online=true;try{const m=JSON.parse(e.data);onPut(m.path,m.data)}catch(x){}syncPill()});
+    es.addEventListener('patch',e=>{online=true;try{const m=JSON.parse(e.data);if(m.path==='/')applyMap(m.data);else reloadOne(m.path.split('/').filter(Boolean)[0])}catch(x){}});
+    es.addEventListener('keep-alive',()=>{if(!online){online=true;syncPill();flush()}});
+    es.addEventListener('cancel',()=>{online=true;syncPill('⚠️ ฐานข้อมูลไม่ให้อ่าน · ต้องตั้ง Rules')});
+    es.addEventListener('auth_revoked',()=>syncPill('⚠️ ฐานข้อมูลไม่ให้อ่าน · ต้องตั้ง Rules'));
+    es.onerror=()=>{if(!navigator.onLine)online=false;syncPill()};
+  }catch(e){online=false}
+  syncPill();renderOl();
+}
+function inviteLink(){return location.origin+location.pathname+'?db='+encodeURIComponent(DB)}
+function renderOl(){
+  const el=$('olc');if(!el)return;let h;
+  if(!DB){
+    h=`<b>🌐 ใช้งานร่วมกับเพื่อน (ออนไลน์)</b><div class="mut" style="margin:6px 0 8px">วางลิงก์ฐานข้อมูล หรือลิงก์ชวนจากเพื่อน ครั้งเดียว ทุกเครื่องที่เชื่อมจะเห็นข้อมูลชุดเดียวกันทันที</div>
+    <input type="text" id="ol-in" placeholder="วางลิงก์ที่นี่" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="mut" id="ol-w" style="margin-top:4px"></div>
+    <button class="prim" id="ol-go">เชื่อมต่อ</button>`;
+  }else{
+    h=`<b>🌐 ใช้งานร่วมกับเพื่อนอยู่</b><div class="mut" style="margin:6px 0;word-break:break-all">${DB.replace(/^https:\/\//,'')}</div>
+    <button class="prim" id="ol-qr">📲 ชวนเพื่อนด้วย QR</button>
+    <button class="act" id="ol-cp" style="width:100%;margin-top:8px">คัดลอกลิงก์ชวนเพื่อน (ส่งทางไลน์)</button>
+    <button class="act" id="ol-off" style="width:100%;margin-top:8px">${olOffArm?'กดอีกครั้งเพื่อเลิกเชื่อม':'เลิกเชื่อม (กลับไปใช้คนเดียว)'}</button>`;
+  }
+  if(el._h!==h){el._h=h;el.innerHTML=h}
+}
+$('olc').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='ol-go'){const v=cleanDb($('ol-in').value);if(!okDb(v)){$('ol-w').textContent='⚠️ ลิงก์ไม่ถูกต้อง ต้องขึ้นต้นด้วย https:// และลงท้ายด้วย firebasedatabase.app หรือ firebaseio.com';return}
+    DB=v;try{localStorage.setItem(DBK,DB)}catch(x){}connect();toast('เชื่อมต่อแล้ว ✔ ข้อมูลจะซิงค์กับเพื่อน',false)}
+  else if(b.id==='ol-qr')$('qrb').click();
+  else if(b.id==='ol-cp'){const t=inviteLink();Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('คัดลอกลิงก์แล้ว ✔ ส่งให้เพื่อนทางไลน์',false)).catch(()=>{$('ol-w')&&($('ol-w').textContent=t);toast('คัดลอกไม่ได้ ลองกดค้างที่ลิงก์',false)})}
+  else if(b.id==='ol-off'){if(!olOffArm){olOffArm=true;renderOl();setTimeout(()=>{olOffArm=false;renderOl()},4000);return}
+    olOffArm=false;DB='';try{localStorage.removeItem(DBK)}catch(x){}dirty.clear();savePend();connect();toast('เลิกเชื่อมแล้ว · ข้อมูลยังอยู่ในเครื่องนี้',false)}
+};
+{const _put=put;put=function(n,o){_put(n,o);markDirty(n)}}
+addEventListener('online',()=>{flush();if(DB&&(!es||es.readyState===2))connect()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&DB){if(!es||es.readyState===2)connect();flush()}});
+connect();
 
 render();
 setInterval(()=>{if(!$('sheet').classList.contains('show'))render()},60000);
