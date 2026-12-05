@@ -443,7 +443,7 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 </div>
 </details>
 <button class="act qrbtn" id="qrb">📲 แชร์แอปให้เพื่อนด้วย QR</button>
-<div class="ov-hint" style="margin-top:14px">เวอร์ชัน 5 ธ.ค. (ออนไลน์) · มีปุ่ม ⛔ งด</div>
+<div class="ov-hint" style="margin-top:14px">เวอร์ชัน 5 ธ.ค. (ออนไลน์อัตโนมัติ) · มีปุ่ม ⛔ งด</div>
 </div>
 <div class="bdp" id="bd"></div>
 <div class="sheet" id="sheet">
@@ -2263,7 +2263,8 @@ let DB='',es=null,dirty=new Set(),flushT=0,online=false,firstSnap=true,olOffArm=
 const okDb=u=>/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u);
 function cleanDb(v){v=(v||'').trim();const m=v.match(/[?&]db=([^&#\s]+)/);if(m)v=decodeURIComponent(m[1]);v=v.replace(/\/+$/,'').replace(/\/\.json$/,'');const mm=v.match(/^https:\/\/[^\/\s]+/i);return mm?mm[0]:''}
 try{const q=new URLSearchParams(location.search).get('db');if(q&&okDb(cleanDb(q))){localStorage.setItem(DBK,cleanDb(q));history.replaceState(null,'',location.pathname)}}catch(e){}
-try{DB=cleanDb(localStorage.getItem(DBK)||'');if(!okDb(DB))DB=''}catch(e){}
+const DEF_DB='https://charge-2cf11-default-rtdb.asia-southeast1.firebasedatabase.app';
+DB=DEF_DB;try{const v=localStorage.getItem(DBK);if(v==='none')DB='';else if(v&&okDb(cleanDb(v)))DB=cleanDb(v)}catch(e){}
 try{JSON.parse(localStorage.getItem(PK)||'[]').forEach(x=>dirty.add(+x))}catch(e){}
 function savePend(){try{localStorage.setItem(PK,JSON.stringify([...dirty]))}catch(e){}}
 function syncPill(msg){
@@ -2335,7 +2336,7 @@ $('olc').onclick=e=>{
   else if(b.id==='ol-qr')$('qrb').click();
   else if(b.id==='ol-cp'){const t=inviteLink();Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('คัดลอกลิงก์แล้ว ✔ ส่งให้เพื่อนทางไลน์',false)).catch(()=>{$('ol-w')&&($('ol-w').textContent=t);toast('คัดลอกไม่ได้ ลองกดค้างที่ลิงก์',false)})}
   else if(b.id==='ol-off'){if(!olOffArm){olOffArm=true;renderOl();setTimeout(()=>{olOffArm=false;renderOl()},4000);return}
-    olOffArm=false;DB='';try{localStorage.removeItem(DBK)}catch(x){}dirty.clear();savePend();connect();toast('เลิกเชื่อมแล้ว · ข้อมูลยังอยู่ในเครื่องนี้',false)}
+    olOffArm=false;DB='';try{localStorage.setItem(DBK,'none')}catch(x){}dirty.clear();savePend();connect();toast('เลิกเชื่อมแล้ว · ข้อมูลยังอยู่ในเครื่องนี้',false)}
 };
 {const _put=put;put=function(n,o){_put(n,o);markDirty(n)}}
 addEventListener('online',()=>{flush();if(DB&&(!es||es.readyState===2))connect()});
