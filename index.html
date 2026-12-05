@@ -400,6 +400,18 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .sheet.cm #sh-k{display:none}
 #sh-k .bx{gap:8px}
 #sh-k .cbh{margin-top:2px}
+
+/* reset options */
+#rsp{display:grid;gap:10px;margin-top:0}
+#rsp[hidden]{display:none!important}
+.rs-list{display:grid;gap:8px}
+.rs-it{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px;font-weight:600}
+.rs-box{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:6px;border:2px solid var(--tx);font-size:14px}
+.rs-it.on .rs-box{background:var(--ok);border-color:var(--ok);color:#fff}
+.danger{background:var(--bad)!important;color:#fff!important}
+.prim[disabled]{opacity:.45}
+:root[data-skin="pop"] .rs-it{border:2.5px solid #000;box-shadow:3px 3px 0 #000;color:#000;background:#fff}
+:root[data-skin="pop"] .rs-it.on .rs-box{border-color:#000;color:#000}
 </style>
 
 
@@ -425,6 +437,7 @@ body.bg-on .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 <button class="act" id="exp">คัดลอกสรุป</button>
 <button class="act" id="rst">เริ่มรอบใหม่</button>
 </div>
+<div class="card" id="rsp" hidden></div>
 <div class="foot" style="margin-top:0">
 <button class="act" id="snd">ส่งข้อมูลไปเครื่องอื่น</button>
 <button class="act" id="rcv">รับข้อมูลจากเครื่องอื่น</button>
@@ -1950,15 +1963,41 @@ $('exp').onclick=()=>{
   try{navigator.clipboard.writeText(t)}catch(e){}
   const o=$('out');o.textContent=t;o.style.display='block';
 };
-$('rst').onclick=()=>{
-  const b=$('rst');
-  if(!b.dataset.arm){
-    b.dataset.arm='1';b.textContent='กดอีกครั้งเพื่อยืนยัน';b.style.background='var(--bad)';b.style.color='#fff';
-    setTimeout(()=>{delete b.dataset.arm;b.textContent='เริ่มรอบใหม่';b.style.background='';b.style.color=''},4000);
-    return;
-  }
-  delete b.dataset.arm;b.textContent='เริ่มรอบใหม่';b.style.background='';b.style.color='';
-  for(const i of IDS){const d=g(i);if(d.s||d.c)put(i,{...d,s:0,c:'',t:0,ts:0,te:0})}
+/* ---- start a new round: choose what to clear ---- */
+const RS=[['st','สถานะชาร์จ + เวลา + การยืมสาย',1],['cab','❌ ไม่มีสาย / 🚫 สายเสีย',1],['note','📝 หมายเหตุ',0],['off','⛔ คนที่โดนงด',0],['staff','⭐ เจ้าหน้าที่',0],['cb','🔌 จำนวนและชนิดสายที่บันทึกไว้',0]];
+let rsSel=null,rsArm='';
+function rsLoad(){if(rsSel)return;rsSel={};try{rsSel=JSON.parse(localStorage.getItem('chargeRs')||'null')||{}}catch(e){rsSel={}}RS.forEach(([k,,d])=>{if(rsSel[k]==null)rsSel[k]=!!d})}
+function rsCount(sel){let n=0;for(const i of IDS){const d=g(i);if((sel.st&&(d.s||d.c||d.ts))||(sel.cab&&(d.bad||d.none))||(sel.note&&d.n)||(sel.off&&d.off)||(sel.staff&&d.staff)||(sel.cb&&d.cb))n++}return n}
+function renderRs(){
+  rsLoad();const el=$('rsp');const all={};RS.forEach(([k])=>all[k]=true);
+  el.innerHTML=`<b>เริ่มรอบใหม่ · เลือกสิ่งที่จะล้าง</b>
+  <div class="rs-list">${RS.map(([k,t])=>`<button class="rs-it ${rsSel[k]?'on':''}" data-rk="${k}"><span class="rs-box">${rsSel[k]?'✔':''}</span>${t}</button>`).join('')}</div>
+  <button class="prim" id="rs-go" ${rsCount(rsSel)?'':'disabled'}>${rsArm==='sel'?'กดอีกครั้งเพื่อยืนยัน':'ล้างที่เลือก ('+rsCount(rsSel)+' เครื่อง)'}</button>
+  <div class="bnav"><button class="act" id="rs-all">${rsArm==='all'?'กดอีกครั้งเพื่อยืนยัน':'🧹 ล้างทั้งหมด'}</button><button class="act" id="rs-x">ยกเลิก</button></div>
+  <div class="mut" style="margin-top:6px">ล้างผิด กด "เลิกทำ" ที่ป้ายด้านล่างได้</div>`;
+  if(rsArm==='all')$('rs-all').classList.add('danger');if(rsArm==='sel')$('rs-go').classList.add('danger');
+}
+function doReset(sel){
+  let n=0;
+  for(const i of IDS){const d=g(i);const o={...d};let ch=false;
+    if(sel.st&&(d.s||d.c||d.ts||d.te||d.t)){Object.assign(o,{s:0,c:'',t:0,ts:0,te:0});ch=true}
+    if(sel.cab&&(d.bad||d.none)){o.bad=false;o.none=false;ch=true}
+    if(sel.note&&d.n){o.n='';ch=true}
+    if(sel.off&&d.off){o.off=false;ch=true}
+    if(sel.staff&&d.staff){o.staff=false;ch=true}
+    if(sel.cb&&(d.cb||d.pt||d.ck)){delete o.cb;delete o.pt;delete o.ck;ch=true}
+    if(ch){put(i,o);n++}}
+  return n;
+}
+$('rst').onclick=()=>{const p=$('rsp');if(!p.hidden){p.hidden=true;return}rsArm='';renderRs();p.hidden=false;p.scrollIntoView({behavior:'smooth',block:'center'})};
+$('rsp').onclick=e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.rk){rsSel[b.dataset.rk]=!rsSel[b.dataset.rk];rsArm='';try{localStorage.setItem('chargeRs',JSON.stringify(rsSel))}catch(x){}renderRs();return}
+  if(b.id==='rs-x'){$('rsp').hidden=true;rsArm='';return}
+  const mode=b.id==='rs-all'?'all':'sel';
+  if(rsArm!==mode){rsArm=mode;renderRs();clearTimeout(renderRs.t);renderRs.t=setTimeout(()=>{rsArm='';if(!$('rsp').hidden)renderRs()},4000);return}
+  rsArm='';const sel=mode==='all'?Object.fromEntries(RS.map(([k])=>[k,true])):rsSel;
+  const n=doReset(sel);$('rsp').hidden=true;toast((mode==='all'?'ล้างทั้งหมดแล้ว':'เริ่มรอบใหม่แล้ว')+' · '+n+' เครื่อง',true);
 };
 /* ---- share data between phones: short code (compact + compressed) ---- */
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
