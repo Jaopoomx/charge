@@ -2034,7 +2034,7 @@ function render(){
       if(filter>=0&&(d.s!==filter||d.off))continue;
       if(q&&!String(i).startsWith(q))continue;
       if(d.off){cells+=`<button class="t off${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}${bdg(d)}<span class="cab" style="left:0;right:0;text-align:center">⛔ งด</span></button>`;continue}
-      const o=(d.bad?'🚫':'')+(d.none?'❌':'')+(lent[i]?'↗':'');
+      const o=(lent[i]?'↗':'');
       const nd=(d.bad||d.none||d.s===3)&&d.s!==2&&!d.c&&!d.off?' need':'';
       const cbc=(d.bad||d.none)&&d.s===0?' cb':'';
       cells+=`<button class="t s${d.s}${cbc}${nd}${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}${bdg(d)}${d.n?'<small>📝</small>':''}${o?`<span class="out">${o}</span>`:''}${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`;
