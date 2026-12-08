@@ -549,6 +549,29 @@ body.ov-on #hero,body.bg-on #hero{display:none}
 :root[data-skin="pop"] .tb .br.on{background:#111!important;color:#FFD84D!important;box-shadow:3px 3px 0 #FF3B5C!important;transform:translateY(-3px)!important}
 :root[data-skin="pop"] .tb .br.on span{transform:scale(1.2)}
 @media (prefers-reduced-motion:reduce){.logo,.tick-in,#who .dot.ok,.chgS{animation:none!important}}
+
+/* notes + pins */
+.nbx{margin:10px 0}
+.nhd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pinb{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;flex:none}
+.pinb.on{background:#FF3B5C;color:#fff;border-color:#FF3B5C}
+#sh-n{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg2);color:var(--tx);font:inherit;font-size:16px;resize:vertical;min-height:52px}
+.nq .chip{font-size:13px;min-height:34px;padding:5px 10px;font-weight:600}
+.pins{display:grid;gap:8px;margin:10px 0 4px}
+.pin-card{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:14px;border:1px solid var(--bd);background:var(--card);cursor:pointer}
+.pin-card .t{width:64px;min-height:52px;flex:none;display:grid;place-items:center}
+.pin-n{font-size:14px;font-weight:600;line-height:1.4;min-width:0}
+.pin-n i{font-weight:400;color:var(--mut)}
+.nrow{display:flex;gap:12px;align-items:baseline;width:100%;text-align:left;padding:10px 0;border:0;border-top:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:14px}
+.nrow b{font-family:var(--fd);min-width:40px}
+details.card summary{cursor:pointer;list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+:root[data-skin="pop"] .pinb{border:2.5px solid #111;box-shadow:2px 2px 0 #111;background:#fff;color:#111}
+:root[data-skin="pop"] .pinb.on{background:#FF3B5C;color:#fff}
+:root[data-skin="pop"] #sh-n{border:2.5px solid #111;background:#FFFDF4;border-radius:14px}
+:root[data-skin="pop"] .pin-card{border:2.5px solid #111;background:#FFFDF4;box-shadow:3px 3px 0 #FF3B5C}
+:root[data-skin="pop"] .pin-card:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #FF3B5C}
+:root[data-skin="pop"] .nrow{border-top:2px dashed #111}
 </style>
 
 
@@ -595,17 +618,16 @@ body.ov-on #hero,body.bg-on #hero{display:none}
 </div>
 </details>
 <button class="act qrbtn" id="qrb">📲 แชร์แอปให้เพื่อนด้วย QR</button>
-<div class="ov-hint" style="margin-top:14px">เวอร์ชัน 6 ธ.ค. · A+</div>
+<div class="ov-hint" style="margin-top:14px">เวอร์ชัน 8 ธ.ค. · หมายเหตุ+ปักหมุด</div>
 </div>
 <div class="bdp" id="bd"></div>
 <div class="sheet" id="sheet">
 <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="sh-t"></h2><button class="x" id="sh-x">✕</button></div>
 <div class="row" id="sh-s"></div>
 <div class="mut" id="sh-h"></div>
+<div class="bx nbx"><div class="nhd"><b>📝 หมายเหตุประจำเครื่อง</b><button type="button" class="pinb" id="sh-pin">📌 ปักหมุด</button></div><textarea id="sh-n" rows="2" placeholder="เช่น ช่องชาร์จหลวม ต้องเสียบเอียงๆ"></textarea><div class="chips nq" id="sh-q"></div></div>
 <div id="sh-k"></div>
 <div id="sh-b"></div>
-<label>หมายเหตุ (เช่น ช่องชาร์จหลวม)</label>
-<input type="text" id="sh-n">
 <button class="prim" id="sh-ok">บันทึก</button>
 </div>
 <div class="sheet" id="bp">
@@ -2022,6 +2044,7 @@ function render(){
     const wt=pr.filter(i=>!g(i).c).length;
     h+=`<div class="sec" style="--qc:var(--bad)">⚠️ ช่องที่มีปัญหา<span>รอยืมสาย ${wt} · ลองสายแล้วไม่ติด ${pr.length-wt}</span></div><div class="grid">${pr.map((i,ix)=>{const d=g(i);const lb=d.c?'ช่องเสีย?':(d.none?'ไม่มีสาย':d.bad?'สายเสีย':'ไม่ติด');return `<button class="t s${d.s===3?3:0}${d.s!==3&&(d.bad||d.none)?' cb':''} need${chg(i)}" style="--i:${ix}" ${d.c?`data-n="${i}"`:`data-p="${i}"`}>${i}<span class="cab" style="left:0;right:0;text-align:center">${lb}</span></button>`}).join('')}</div>`;
   }
+  {const pn=IDS.filter(i=>g(i).pin&&inSq(i)&&(!q||String(i).startsWith(q)));if(pn.length&&filter<0){h+=`<div class="sec" style="--qc:#FF3B5C">📌 ปักหมุด<span>${pn.length} เครื่อง · แตะเพื่อดู/แก้</span></div><div class="pins">${pn.map(i=>{const d=g(i);return `<div class="pin-card" data-n="${i}"><span class="t ${d.off?'off':'s'+d.s}" data-n="${i}">${i}${bdg(d)}</span><span class="pin-n">${d.n?esc(d.n):'<i>ยังไม่มีหมายเหตุ</i>'}</span></div>`}).join('')}</div>`}}
   {const st=IDS.filter(i=>g(i).staff&&inSq(i));if(st.length){let ok=0,c='';st.forEach((i,ix)=>{const d=g(i);if(d.s===2)ok++;if(filter>=0&&d.s!==filter)return;if(q&&!String(i).startsWith(q))return;
     c+=`<button class="t s${d.s} st${chg(i)}" style="--i:${ix}" data-n="${i}">${i}${bdg(d)}${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`});
     h+=`<div class="sec" style="--qc:#3a86ff">⭐ เจ้าหน้าที่<span>${st.length} คน · ชาร์จเต็ม ${ok}/${st.length}</span></div><div class="grid">${c||'<div class="mut">ไม่พบรายการ</div>'}</div>`}}
@@ -2037,7 +2060,7 @@ function render(){
       const o=(lent[i]?'↗':'');
       const nd=(d.bad||d.none||d.s===3)&&d.s!==2&&!d.c&&!d.off?' need':'';
       const cbc=(d.bad||d.none)&&d.s===0?' cb':'';
-      cells+=`<button class="t s${d.s}${cbc}${nd}${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}${bdg(d)}${d.n?'<small>📝</small>':''}${o?`<span class="out">${o}</span>`:''}${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`;
+      cells+=`<button class="t s${d.s}${cbc}${nd}${chg(i)}" style="--i:${ix++}" data-n="${i}">${i}${bdg(d)}${d.pin?'<small>📌</small>':d.n?'<small>📝</small>':''}${o?`<span class="out">${o}</span>`:''}${d.c&&d.s!==2?`<span class="cab">⇄${d.c}</span>`:''}${d.s===1&&d.ts?`<span class="tm">${fmtS(mins(d.ts))}</span>`:''}</button>`;
     }
     h+=`<div class="sec" style="--qc:var(--q${k})">หมวด ${k}<span>${all} นาย · ชาร์จเต็ม ${ok}/${all}${offN?' · งด '+offN:''}${stN?' · จนท. '+stN:''}</span></div><div class="grid">${cells||'<div class="mut">ไม่พบรายการ</div>'}</div>`;
   }
@@ -2056,7 +2079,7 @@ $('alert').onclick=e=>{const b=e.target.closest('[data-o]');if(b)openBp(+b.datas
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;sq=+b.dataset.q;enter=true;render()};
 $('sum').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=+b.dataset.f;filter=filter===f?-1:f;enter=true;render()};
 $('q').oninput=()=>{const v=$('q').value.trim();if(v.length===3&&IDS.includes(+v)){$('q').value='';$('q').blur();render();openSheet(+v);return}render()};
-$('grid').onclick=e=>{const b=e.target.closest('.t');if(!b)return;if(brush>=0){const n=+(b.dataset.n||b.dataset.p);if(brush===9){toggleOff(n);return}if(g(n).off){toast('เครื่อง '+n+' งดใช้อยู่ · ใช้ปุ่ม ⛔ งด เพื่อยกเลิก',false);return}applyStatus(n,brush);return}if(b.dataset.p){openBp(+b.dataset.p);return}openSheet(+b.dataset.n)};
+$('grid').onclick=e=>{const pc=e.target.closest('.pin-card');if(pc&&brush<0){openSheet(+pc.dataset.n);return}const b=e.target.closest('.t');if(!b)return;if(brush>=0){const n=+(b.dataset.n||b.dataset.p);if(brush===9){toggleOff(n);return}if(g(n).off){toast('เครื่อง '+n+' งดใช้อยู่ · ใช้ปุ่ม ⛔ งด เพื่อยกเลิก',false);return}applyStatus(n,brush);return}if(b.dataset.p){openBp(+b.dataset.p);return}openSheet(+b.dataset.n)};
 $('borrow').onclick=e=>{const b=e.target.closest('[data-ret]');if(!b)return;const x=+b.dataset.ret;put(x,{...g(x),c:'',t:0})};
 
 let cm=false;
@@ -2064,7 +2087,7 @@ function openSheet(n,cable){
   cur=n;const d=g(n);
   cm=!!cable;$('sheet').classList.toggle('cm',cm);
   $('sh-t').textContent=(cm?'ยืมสายให้เครื่อง ':'เครื่อง ')+n+' · หมวด '+Math.floor(n/100);
-  $('sh-n').value=d.n||'';
+  $('sh-n').value=d.n||'';drawPin();
   sel=d.s;pc=d.c&&d.s!==2?+d.c:'';pbad=!!d.bad;pnone=!!d.none;
   if(cm&&sel===2)sel=0;drawS();drawB();drawX();$('sheet').classList.add('show');$('bd').classList.add('show');
 }
@@ -2106,10 +2129,10 @@ $('exp').onclick=()=>{
   const o=$('out');o.textContent=t;o.style.display='block';
 };
 /* ---- start a new round: choose what to clear ---- */
-const RS=[['st','สถานะชาร์จ + เวลา + การยืมสาย',1],['cab','❌ ไม่มีสาย / 🚫 สายเสีย',1],['note','📝 หมายเหตุ',0],['off','⛔ คนที่โดนงด',0],['staff','⭐ เจ้าหน้าที่',0],['cb','🔌 จำนวนและชนิดสายที่บันทึกไว้',0]];
+const RS=[['st','สถานะชาร์จ + เวลา + การยืมสาย',1],['cab','❌ ไม่มีสาย / 🚫 สายเสีย',1],['note','📝 หมายเหตุ',0],['off','⛔ คนที่โดนงด',0],['staff','⭐ เจ้าหน้าที่',0],['cb','🔌 จำนวนและชนิดสายที่บันทึกไว้',0],['pin','📌 ปักหมุด',0]];
 let rsSel=null,rsArm='';
 function rsLoad(){if(rsSel)return;rsSel={};try{rsSel=JSON.parse(localStorage.getItem('chargeRs')||'null')||{}}catch(e){rsSel={}}RS.forEach(([k,,d])=>{if(rsSel[k]==null)rsSel[k]=!!d})}
-function rsCount(sel){let n=0;for(const i of IDS){const d=g(i);if((sel.st&&(d.s||d.c||d.ts))||(sel.cab&&(d.bad||d.none))||(sel.note&&d.n)||(sel.off&&d.off)||(sel.staff&&d.staff)||(sel.cb&&d.cb))n++}return n}
+function rsCount(sel){let n=0;for(const i of IDS){const d=g(i);if((sel.st&&(d.s||d.c||d.ts))||(sel.cab&&(d.bad||d.none))||(sel.note&&d.n)||(sel.off&&d.off)||(sel.staff&&d.staff)||(sel.pin&&d.pin)||(sel.cb&&d.cb))n++}return n}
 function renderRs(){
   rsLoad();const el=$('rsp');const all={};RS.forEach(([k])=>all[k]=true);
   el.innerHTML=`<b>เริ่มรอบใหม่ · เลือกสิ่งที่จะล้าง</b>
@@ -2127,6 +2150,7 @@ function doReset(sel){
     if(sel.note&&d.n){o.n='';ch=true}
     if(sel.off&&d.off){o.off=false;ch=true}
     if(sel.staff&&d.staff){o.staff=false;ch=true}
+    if(sel.pin&&d.pin){o.pin=false;ch=true}
     if(sel.cb&&(d.cb||d.pt||d.ck)){delete o.cb;delete o.pt;delete o.ck;ch=true}
     if(ch){put(i,o);n++}}
   return n;
@@ -2148,14 +2172,14 @@ const t36=v=>v?Math.round(v/1000).toString(36):'';const f36=v=>v?parseInt(v,36)*
 async function zip(u8,inflate){const cs=inflate?new DecompressionStream('deflate-raw'):new CompressionStream('deflate-raw');const r=new Response(new Blob([u8]).stream().pipeThrough(cs));return new Uint8Array(await r.arrayBuffer())}
 function compact(){
   const rows=[];
-  for(const i of IDS){const d=data[i];if(!d||!(d.s||d.c||d.n||d.bad||d.none||d.off||d.staff||d.ts||d.cb||d.pt))continue;
-    const r=[i-100,d.s||0,d.c?+d.c:0,t36(d.ts),t36(d.te),t36(d.t),t36(d.u),(d.bad?1:0)|(d.none?2:0)|(d.off?4:0)|(d.staff?8:0),d.n||''];
+  for(const i of IDS){const d=data[i];if(!d||!(d.s||d.c||d.n||d.bad||d.none||d.off||d.staff||d.pin||d.ts||d.cb||d.pt))continue;
+    const r=[i-100,d.s||0,d.c?+d.c:0,t36(d.ts),t36(d.te),t36(d.t),t36(d.u),(d.bad?1:0)|(d.none?2:0)|(d.off?4:0)|(d.staff?8:0)|(d.pin?16:0),d.n||''];
     if(d.cb||d.pt||d.ck)r.push({cb:d.cb,pt:d.pt,ck:d.ck});
     while(r.length&&(r[r.length-1]===''||r[r.length-1]===0))r.pop();rows.push(r)}
   return JSON.stringify(rows);
 }
 function expand(rows){const o={};for(const r of rows){const i=r[0]+100,f=r[7]||0,x=r[9]||{};
-  o[i]={s:r[1]||0,c:r[2]?String(r[2]):'',ts:f36(r[3]),te:f36(r[4]),t:f36(r[5]),u:f36(r[6]),bad:!!(f&1),none:!!(f&2),off:!!(f&4),staff:!!(f&8),n:r[8]||'',...(x.cb?{cb:x.cb}:{}),...(x.pt?{pt:x.pt}:{}),...(x.ck?{ck:x.ck}:{})}}return o}
+  o[i]={s:r[1]||0,c:r[2]?String(r[2]):'',ts:f36(r[3]),te:f36(r[4]),t:f36(r[5]),u:f36(r[6]),bad:!!(f&1),none:!!(f&2),off:!!(f&4),staff:!!(f&8),pin:!!(f&16),n:r[8]||'',...(x.cb?{cb:x.cb}:{}),...(x.pt?{pt:x.pt}:{}),...(x.ck?{ck:x.ck}:{})}}return o}
 async function packAsync(){
   const raw=new TextEncoder().encode(compact());
   if(window.CompressionStream){try{return 'CHG2:'+b64u(await zip(raw))}catch(e){}}
@@ -2300,6 +2324,9 @@ function renderOv(){
     const q=Q[k],n=q[0]+q[1]+q[2]+q[3],w=x=>(x/n*100).toFixed(1)+'%';
     h+=`<button class="ov-sq" data-gq="${k}"><div class="h"><b>หมวด ${k}</b><em>${q[2]}/${n}</em></div><div class="sbar"><i style="width:${w(q[2])};background:var(--ok)"></i><i style="width:${w(q[1])};background:var(--c)"></i><i style="width:${w(q[3])};background:var(--bad)"></i></div><div class="f"><span>🟢 เต็ม ${q[2]}</span><span>🟡 ชาร์จ ${q[1]}</span><span>⚪ ยังไม่ชาร์จ ${q[0]}</span>${q[3]?`<span>🔴 ปัญหา ${q[3]}</span>`:''}<span style="margin-left:auto;font-weight:700">เหลือ ${n-q[2]}</span></div></button>`;
   }
+  {const pn=IDS.filter(i=>g(i).pin),nt=IDS.filter(i=>g(i).n&&!g(i).pin);
+  if(pn.length)h+=`<div class="card" style="margin-top:0"><b>📌 ปักหมุด ${pn.length} เครื่อง</b>${pn.map(i=>`<button class="nrow" data-pn="${i}"><b>${i}</b><span>${g(i).n?esc(g(i).n):'—'}</span></button>`).join('')}</div>`;
+  if(nt.length)h+=`<details class="card" style="margin-top:0"><summary><b>📝 หมายเหตุอื่นๆ ${nt.length} เครื่อง</b></summary>${nt.map(i=>`<button class="nrow" data-pn="${i}"><b>${i}</b><span>${esc(g(i).n)}</span></button>`).join('')}</details>`}
   if(STF.length){const ok=STF.filter(i=>g(i).s===2).length;h+=`<div class="card" style="margin-top:0"><b>⭐ เจ้าหน้าที่ ${STF.length} คน · เต็ม ${ok}/${STF.length}</b><div class="chips" style="margin-top:8px">${STF.map(i=>`<span class="chip">${i} ${ST[g(i).s][1]}</span>`).join('')}</div></div>`}
   {const R=IDS.filter(isReg),tc={C:0,L:0,M:0};let z=0;R.forEach(i=>{const c=cbOf(i);if(!c.length)z++;c.forEach(x=>{if(tc[x.t]!=null)tc[x.t]++})});
   h+=`<div class="card" style="margin-top:0"><b>🔌 บันทึกสายแล้ว ${R.length}/${IDS.length} คน</b><div class="mut" style="margin-top:6px">Type-C ${tc.C} · Lightning ${tc.L} · Micro ${tc.M} · ไม่มีสาย ${z} คน</div></div>`}
@@ -2307,7 +2334,7 @@ function renderOv(){
   h+='<div class="ov-hint">แตะหมวดเพื่อดูรายเครื่อง</div>';
   setH($('ov'),h);
 }
-$('ov').onclick=e=>{const u=e.target.closest('[data-unoff]');if(u){toggleOff(+u.dataset.unoff);return}const b=e.target.closest('[data-gq]');if(!b)return;sq=+b.dataset.gq;enter=true;render();scrollTo({top:0,behavior:'smooth'})};
+$('ov').onclick=e=>{const pq=e.target.closest('[data-pn]');if(pq){openSheet(+pq.dataset.pn);return}const u=e.target.closest('[data-unoff]');if(u){toggleOff(+u.dataset.unoff);return}const b=e.target.closest('[data-gq]');if(!b)return;sq=+b.dataset.gq;enter=true;render();scrollTo({top:0,behavior:'smooth'})};
 
 /* ===== cable registry (simple): how many cables each number owns + stray cables ===== */
 let bsN=0,bsMode='';
@@ -2577,6 +2604,7 @@ function describe(n,a,b){
   if((a.s||0)!==(b.s||0))return n+' '+['กลับเป็นรอชาร์จ','เริ่มชาร์จ','เต็มแล้ว','ชาร์จไม่ติด'][b.s||0];
   if(a.c&&!b.c)return n+' คืนสาย '+a.c;
   if(!!a.off!==!!b.off)return n+(b.off?' ⛔ งด':' ยกเลิกงด');
+  if(!!a.pin!==!!b.pin)return n+(b.pin?' 📌 ปักหมุด':' เลิกปักหมุด');
   if(!!a.staff!==!!b.staff)return n+(b.staff?' ★ เป็นเจ้าหน้าที่':' เป็นปกติ');
   if(b.none&&!a.none)return n+' ไม่มีสาย';
   if(b.bad&&!a.bad)return n+' สายเสีย';
@@ -2626,6 +2654,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){beat();if
 {const _c=connect;connect=function(){_c();connectExtras()}}
 $('olc').addEventListener('change',e=>{if(e.target.id!=='ol-name')return;ME=e.target.value.trim().slice(0,20);try{localStorage.setItem('chargeName',ME)}catch(x){}beat();renderWho();toast(ME?'สวัสดี '+ME+' · เพื่อนจะเห็นชื่อคุณ':'ลบชื่อแล้ว',false)});
 connectExtras();
+
+/* ---- notes + pin in the phone sheet ---- */
+const QN=['ช่องชาร์จหลวม','ต้องเสียบเอียงๆ','ชาร์จช้า','แบตเสื่อม/หมดไว','ถอดเคสก่อนชาร์จ','เครื่องร้อน','จอแตก ระวัง','ใช้สายตัวเองเท่านั้น'];
+function drawPin(){const d=g(cur),b=$('sh-pin');b.classList.toggle('on',!!d.pin);b.textContent=d.pin?'📌 ปักหมุดแล้ว':'📌 ปักหมุด';
+  const cur0=($('sh-n').value||'');setH($('sh-q'),QN.map(t=>`<button type="button" class="chip${cur0.includes(t)?' sel2':''}" data-qn="${t}">${t}</button>`).join(''))}
+$('sh-pin').onclick=()=>{const n=cur,d=g(n);put(n,{...d,pin:!d.pin});drawPin();toast(d.pin?'เลิกปักหมุด '+n:'📌 ปักหมุด '+n+' ไว้บนสุดแล้ว',true)};
+$('sh-q').onclick=e=>{const b=e.target.closest('[data-qn]');if(!b)return;const t=b.dataset.qn,a=$('sh-n');let v=a.value.trim();
+  if(v.includes(t))v=v.split(/\s*,\s*/).filter(x=>x!==t).join(', ');else v=v?v+', '+t:t;
+  a.value=v;clearTimeout(window._nt);put(cur,{...g(cur),n:v});drawPin();toast('บันทึกหมายเหตุ ✔')};
+$('sh-n').addEventListener('input',()=>drawPin());
 
 renderWho();renderTick();
 render();
